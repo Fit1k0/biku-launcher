@@ -4,79 +4,70 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.widget.ArrayAdapter;
-import android.widget.ListView;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.GridView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
 
     private static class AppItem {
         final String label;
         final String packageName;
+        final Drawable icon;
 
-        AppItem(String label, String packageName) {
+        AppItem(String label, String packageName, Drawable icon) {
             this.label = label;
             this.packageName = packageName;
-        }
-
-        @Override
-        public String toString() {
-            return label;
+            this.icon = icon;
         }
     }
+
+    private final List<AppItem> allApps = new ArrayList<>();
+    private final List<AppItem> filteredApps = new ArrayList<>();
+    private AppAdapter adapter;
+
+    private TextView clockView;
+    private TextView dateView;
+    private final Handler clockHandler = new Handler(Looper.getMainLooper());
+    private final Runnable clockRunnable = new Runnable() {
+        @Override
+        public void run() {
+            updateClock();
+            clockHandler.postDelayed(this, 1000);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        ListView listView = new ListView(this);
-        setContentView(listView);
-
-        PackageManager pm = getPackageManager();
-        Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
-        mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
-
-        List<ResolveInfo> resolveInfos = pm.queryIntentActivities(mainIntent, 0);
-        List<AppItem> apps = new ArrayList<>();
-
-        for (ResolveInfo info : resolveInfos) {
-            String label = info.loadLabel(pm).toString();
-            String pkg = info.activityInfo.packageName;
-            if (!pkg.equals(getPackageName())) {
-                apps.add(new AppItem(label, pkg));
-            }
-        }
-
-        Collections.sort(apps, new Comparator<AppItem>() {
-            @Override
-            public int compare(AppItem a, AppItem b) {
-                return a.label.compareToIgnoreCase(b.label);
-            }
-        });
-
-        ArrayAdapter<AppItem> adapter = new ArrayAdapter<>(
-                this,
-                android.R.layout.simple_list_item_1,
-                apps
-        );
-        listView.setAdapter(adapter);
-
-        listView.setOnItemClickListener((parent, view, position, id) -> {
-            AppItem selected = apps.get(position);
-            Intent launchIntent = pm.getLaunchIntentForPackage(selected.packageName);
-            if (launchIntent != null) {
-                startActivity(launchIntent);
-            }
-        });
-    }
-
-    @Override
-    public void onBackPressed() {
-        // На рабочем столе кнопка «Назад» не должна закрывать лаунчер
-    }
-}
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.parseColor("#33000000"));
+        root.setPadding(dp(18), dp(42), dp(1
